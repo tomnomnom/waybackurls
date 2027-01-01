@@ -131,7 +131,7 @@ func getWaybackURLs(domain string, noSubs bool) ([]wurl, error) {
 	}
 
 	res, err := http.Get(
-		fmt.Sprintf("http://web.archive.org/cdx/search/cdx?url=%s%s/*&output=json&collapse=urlkey", subsWildcard, domain),
+		fmt.Sprintf("http://web.archive.org/cdx/search/cdx?url=%s%s/*&output=json&collapse=urlkey", subsWildcard, url.QueryEscape(domain)),
 	)
 	if err != nil {
 		return []wurl{}, err
@@ -145,7 +145,9 @@ func getWaybackURLs(domain string, noSubs bool) ([]wurl, error) {
 	}
 
 	var wrapper [][]string
-	err = json.Unmarshal(raw, &wrapper)
+	if err = json.Unmarshal(raw, &wrapper); err != nil {
+		return []wurl{}, err
+	}
 
 	out := make([]wurl, 0, len(wrapper))
 
@@ -155,6 +157,9 @@ func getWaybackURLs(domain string, noSubs bool) ([]wurl, error) {
 		// so we should skip the first item
 		if skip {
 			skip = false
+			continue
+		}
+		if len(urls) < 3 {
 			continue
 		}
 		out = append(out, wurl{date: urls[1], url: urls[2]})
